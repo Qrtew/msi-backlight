@@ -1,5 +1,7 @@
 //! Тексты интерфейса на русском (RU) и английском (EN) языках.
 
+use std::path::PathBuf;
+
 use crate::engine::{Effect, EngineError};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -9,6 +11,36 @@ pub enum Lang {
 }
 
 impl Lang {
+    /// Язык интерфейса по умолчанию: английский.
+    /// Последний выбранный язык хранится в `%APPDATA%\MSI Backlight\lang.txt`.
+    pub fn load() -> Self {
+        let Some(path) = Self::config_path() else {
+            return Lang::En;
+        };
+        match std::fs::read_to_string(path) {
+            Ok(s) if s.trim().eq_ignore_ascii_case("ru") => Lang::Ru,
+            _ => Lang::En,
+        }
+    }
+
+    pub fn save(self) {
+        let Some(path) = Self::config_path() else {
+            return;
+        };
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = std::fs::write(path, match self {
+            Lang::Ru => "ru",
+            Lang::En => "en",
+        });
+    }
+
+    fn config_path() -> Option<PathBuf> {
+        let base = std::env::var_os("APPDATA").or_else(|| std::env::var_os("LOCALAPPDATA"))?;
+        Some(PathBuf::from(base).join("MSI Backlight").join("lang.txt"))
+    }
+
     pub fn brightness(self) -> &'static str {
         match self {
             Lang::Ru => "ЯРКОСТЬ",
@@ -59,7 +91,7 @@ impl Lang {
             (Lang::Ru, Effect::Candle) => "Случайное живое мерцание.",
             (Lang::Ru, Effect::Ramp) => "Бегущая волна яркости 3→2→1→0→1→2.",
             (Lang::Ru, Effect::Reactive) => {
-                "При нажатии любой клавиши — вспышка 3→2→1. Совет: выставьте уровень 0 или 1, чтобы вспышка была заметна."
+                "При нажатии любой клавиши: вспышка 3→2→1. Совет: выставьте уровень 0 или 1, чтобы вспышка была заметна."
             }
             (Lang::En, Effect::Static) => "Stays at the selected brightness level.",
             (Lang::En, Effect::Breath) => "Smooth fading out and glowing up.",
@@ -125,7 +157,7 @@ impl Lang {
     pub fn level_display(self, level: Option<u8>) -> String {
         match level {
             Some(c) => format!("{} ({})", self.level(c), c & 3),
-            None => "—".to_string(),
+            None => "−".to_string(),
         }
     }
 

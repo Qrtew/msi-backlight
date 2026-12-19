@@ -2,7 +2,7 @@
 name = "msi-backlight"
 version = "1.0.0"
 edition = "2021"
-description = "Драйвер подсветки для одноцветных клавиатур ноутбуков MSI (EC MSI_ACPI): яркость и анимации"
+description = "Backlight driver for single-color MSI laptop keyboards (EC MSI_ACPI): 4 brightness levels and animations"
 
 [[bin]]
 name = "msi-backlight"

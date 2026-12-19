@@ -1,4 +1,4 @@
-//! Доступ к EC ноутбука через WMI (root\wmi, класс MSI_ACPI) — без сторонних драйверов.
+//! Доступ к EC ноутбука через WMI (root\wmi, класс MSI_ACPI) − без сторонних драйверов.
 //!
 //! Прошивка предоставляет высокоуровневый WMI-интерфейс `SWbemObject`:
 //!   Get_EC  -> Data.Bytes[2..] = строка версии прошивки EC
@@ -70,7 +70,7 @@ unsafe fn variant_to_bytes(var: &mut VARIANT) -> EcResult<Vec<u8>> {
     Ok(out)
 }
 
-/// Создаёт VARIANT с массивом вариантов (VT_ARRAY|VT_VARIANT), каждый элемент — VT_UI1.
+/// Создаёт VARIANT с массивом вариантов (VT_ARRAY|VT_VARIANT), каждый элемент − VT_UI1.
 unsafe fn bytes_to_variant_array(bytes: &[u8]) -> EcResult<VARIANT> {
     let bound = SAFEARRAYBOUND { cElements: bytes.len() as u32, lLbound: 0 };
     let psa = SafeArrayCreate(VT_VARIANT, 1, &bound);
@@ -161,7 +161,7 @@ pub struct WmiEc {
 impl WmiEc {
     pub fn connect() -> EcResult<Self> {
         unsafe {
-            // S_OK / S_FALSE / RPC_E_CHANGED_MODE — всё нормально, COM уже может быть инициализирован
+            // S_OK / S_FALSE / RPC_E_CHANGED_MODE − всё нормально, COM уже может быть инициализирован
             let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
 
             let locator: ISWbemLocator =

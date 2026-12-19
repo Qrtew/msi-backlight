@@ -1,7 +1,7 @@
-//! MSI Backlight — управление подсветкой клавиатуры MSI Katana GF76 11UC (MS-17L2).
+//! MSI Backlight − управление подсветкой клавиатуры MSI Katana GF76 11UC (MS-17L2).
 //!
 //! Железо: однозонная красная подсветка, 4 уровня (0..3) через EC-регистр 0xD3 = 0x80 | уровень.
-//! Доступ к EC: WMI root\wmi, класс MSI_ACPI (Get_Data / Set_Data) — без сторонних драйверов.
+//! Доступ к EC: WMI root\wmi, класс MSI_ACPI (Get_Data / Set_Data) − без сторонних драйверов.
 //! Нужны права администратора: программа сама запросит повышение через UAC.
 //!
 //! Режимы командной строки (для диагностики):
@@ -74,7 +74,7 @@ fn quote_arg(s: &str) -> String {
     }
 }
 
-/// Перезапуск себя с правами администратора (UAC). true — запуск инициирован.
+/// Перезапуск себя с правами администратора (UAC). true − запуск инициирован.
 fn try_elevate() -> bool {
     let Ok(exe) = std::env::current_exe() else {
         return false;
@@ -255,7 +255,7 @@ fn main() {
     let title = if info.product.is_empty() {
         "MSI Backlight".to_string()
     } else {
-        format!("MSI Backlight — {}", info.product)
+        format!("MSI Backlight − {}", info.product)
     };
 
     let options = eframe::NativeOptions {

@@ -1,9 +1,9 @@
 //! Автоопределение модели ноутбука и версии BIOS по данным прошивки (реестр Windows).
 //!
 //! Ключ `HKLM\HARDWARE\DESCRIPTION\System\BIOS` заполняет сама BIOS/UEFI:
-//!   SystemManufacturer / SystemProductName — производитель и модель;
-//!   BaseBoardManufacturer / BaseBoardProduct — плата (например, MS-17L2);
-//!   BIOSVersion — версия BIOS.
+//!   SystemManufacturer / SystemProductName − производитель и модель;
+//!   BaseBoardManufacturer / BaseBoardProduct − плата (например, MS-17L2);
+//!   BIOSVersion − версия BIOS.
 
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::ERROR_SUCCESS;
@@ -89,7 +89,7 @@ impl MachineInfo {
             .unwrap_or_else(|| self.manufacturer.clone())
     }
 
-    /// Проверенная на этой программе модель — Katana GF76 11UC (плата MS-17L2).
+    /// Проверенная на этой программе модель − Katana GF76 11UC (плата MS-17L2).
     pub fn is_tested_model(&self) -> bool {
         self.board.eq_ignore_ascii_case("MS-17L2")
     }

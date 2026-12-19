@@ -319,7 +319,7 @@ fn engine_thread(rx: Receiver<Command>, shared: Arc<Mutex<SharedState>>) {
             let outcome: Result<(), String> = if attempt.is_ok() {
                 Ok(())
             } else {
-                // Потеряли связь — переподключаемся и пробуем ещё раз.
+                // Потеряли связь − переподключаемся и пробуем ещё раз.
                 match WmiEc::connect() {
                     Ok(c2) => match c2.set_level(target) {
                         Ok(()) => {

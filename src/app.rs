@@ -92,7 +92,7 @@ fn setup_style(ctx: &egui::Context) {
     ctx.set_style(style);
 }
 
-/// Кнопка с ручной отрисовкой: активная — красная, при наведении светлеет.
+/// Кнопка с ручной отрисовкой: активная − красная, при наведении светлеет.
 fn draw_button(ui: &mut egui::Ui, size: Vec2, label: &str, font: FontId, active: bool, enabled: bool) -> bool {
     let sense = if enabled { Sense::click() } else { Sense::hover() };
     let (rect, resp) = ui.allocate_exact_size(size, sense);
@@ -151,7 +151,7 @@ impl App {
             rows,
             names,
             info,
-            lang: Lang::Ru,
+            lang: Lang::load(),
             speed: 1.0,
             hook_ok,
             smoke_deadline: smoke_secs.map(|s| Instant::now() + Duration::from_secs_f32(s.max(0.1))),
@@ -167,10 +167,16 @@ impl App {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 6.0;
                 if draw_button(ui, Vec2::new(48.0, 26.0), "ENG", bold(11.5), self.lang == Lang::En, true) {
-                    self.lang = Lang::En;
+                    if self.lang != Lang::En {
+                        self.lang = Lang::En;
+                        self.lang.save();
+                    }
                 }
                 if draw_button(ui, Vec2::new(48.0, 26.0), "РУС", bold(11.5), self.lang == Lang::Ru, true) {
-                    self.lang = Lang::Ru;
+                    if self.lang != Lang::Ru {
+                        self.lang = Lang::Ru;
+                        self.lang.save();
+                    }
                 }
             });
         });
@@ -337,7 +343,7 @@ impl App {
             }
             y += kh + kgap;
         }
-        // «дышащая» полоса под клавиатурой — отражает текущую ступень яркости
+        // «дышащая» полоса под клавиатурой − отражает текущую ступень яркости
         let glow_t = match snap.current {
             Some(cur) => 0.15 + 0.75 * (cur.min(3) as f32 / 3.0),
             None => 0.0,

@@ -44,7 +44,7 @@ pub fn snapshot() -> KeySnapshot {
     }
 }
 
-/// Сколько времени прошло с последнего нажатия клавиши (None — ещё не было).
+/// Сколько времени прошло с последнего нажатия клавиши (None − ещё не было).
 pub fn last_press_elapsed() -> Option<Duration> {
     tracker().lock().ok().and_then(|t| t.last_press).map(|t| t.elapsed())
 }
@@ -55,9 +55,9 @@ pub fn last_press_elapsed() -> Option<Duration> {
 /// Windows перестаёт вызывать низкоуровневый хук WH_KEYBOARD_LL для ввода,
 /// пока на переднем плане окно процесса, зарегистрировавшего raw input
 /// клавиатуры (проверено: без отмены хук не видит клавиши, когда окно
-/// приложения активно; в других процессах и в фоне — видит).
+/// приложения активно; в других процессах и в фоне − видит).
 /// egui не использует DeviceEvent::Key (только DeviceEvent мыши), а обычные
-/// WM_KEYDOWN приходят как раньше — на работу интерфейса отмена не влияет.
+/// WM_KEYDOWN приходят как раньше − на работу интерфейса отмена не влияет.
 pub fn disable_keyboard_raw_input() {
     use windows::Win32::Foundation::HWND;
     use windows::Win32::UI::Input::{RegisterRawInputDevices, RAWINPUTDEVICE, RIDEV_REMOVE};
