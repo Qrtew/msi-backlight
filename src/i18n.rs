@@ -1,4 +1,4 @@
-//! Тексты интерфейса на русском (RU) и английском (EN) языках.
+//! Тексты интерфейса на русском (RU), английском (EN) и китайском (ZH) языках.
 
 use std::path::PathBuf;
 
@@ -8,6 +8,7 @@ use crate::engine::{Effect, EngineError};
 pub enum Lang {
     Ru,
     En,
+    Zh,
 }
 
 impl Lang {
@@ -18,8 +19,12 @@ impl Lang {
             return Lang::En;
         };
         match std::fs::read_to_string(path) {
-            Ok(s) if s.trim().eq_ignore_ascii_case("ru") => Lang::Ru,
-            _ => Lang::En,
+            Ok(s) => match s.trim().to_ascii_lowercase().as_str() {
+                "ru" => Lang::Ru,
+                "zh" => Lang::Zh,
+                _ => Lang::En,
+            },
+            Err(_) => Lang::En,
         }
     }
 
@@ -33,6 +38,7 @@ impl Lang {
         let _ = std::fs::write(path, match self {
             Lang::Ru => "ru",
             Lang::En => "en",
+            Lang::Zh => "zh",
         });
     }
 
@@ -45,6 +51,7 @@ impl Lang {
         match self {
             Lang::Ru => "ЯРКОСТЬ",
             Lang::En => "BRIGHTNESS",
+            Lang::Zh => "亮度",
         }
     }
 
@@ -52,6 +59,7 @@ impl Lang {
         match self {
             Lang::Ru => "ЭФФЕКТЫ",
             Lang::En => "EFFECTS",
+            Lang::Zh => "效果",
         }
     }
 
@@ -60,6 +68,7 @@ impl Lang {
         match self {
             Lang::Ru => ["Выкл", "Низкий", "Средний", "Максимум"][i],
             Lang::En => ["Off", "Low", "Medium", "Maximum"][i],
+            Lang::Zh => ["关闭", "低", "中", "最高"][i],
         }
     }
 
@@ -79,6 +88,13 @@ impl Lang {
             (Lang::En, Effect::Candle) => "Candle",
             (Lang::En, Effect::Ramp) => "Ramp",
             (Lang::En, Effect::Reactive) => "Key reaction",
+            (Lang::Zh, Effect::Static) => "静态",
+            (Lang::Zh, Effect::Breath) => "呼吸",
+            (Lang::Zh, Effect::Pulse) => "脉冲",
+            (Lang::Zh, Effect::Strobe) => "频闪",
+            (Lang::Zh, Effect::Candle) => "烛光",
+            (Lang::Zh, Effect::Ramp) => "波浪",
+            (Lang::Zh, Effect::Reactive) => "按键反应",
         }
     }
 
@@ -102,6 +118,15 @@ impl Lang {
             (Lang::En, Effect::Reactive) => {
                 "Any key press gives a flash 3→2→1. Tip: set level 0 or 1 so the flash is clearly visible."
             }
+            (Lang::Zh, Effect::Static) => "保持所选亮度级别。",
+            (Lang::Zh, Effect::Breath) => "平滑地渐暗和渐亮。",
+            (Lang::Zh, Effect::Pulse) => "像心跳一样的双重脉冲。",
+            (Lang::Zh, Effect::Strobe) => "在最高和关闭之间快速闪烁。",
+            (Lang::Zh, Effect::Candle) => "随机自然闪烁。",
+            (Lang::Zh, Effect::Ramp) => "流动的亮度波浪 3→2→1→0→1→2。",
+            (Lang::Zh, Effect::Reactive) => {
+                "按任意键时闪烁 3→2→1。提示：将亮度设为 0 或 1，闪烁会更明显。"
+            }
         }
     }
 
@@ -109,6 +134,7 @@ impl Lang {
         match self {
             Lang::Ru => "Скорость",
             Lang::En => "Speed",
+            Lang::Zh => "速度",
         }
     }
 
@@ -116,6 +142,7 @@ impl Lang {
         match self {
             Lang::Ru => "(только для анимаций)",
             Lang::En => "(animations only)",
+            Lang::Zh => "(仅用于动画)",
         }
     }
 
@@ -123,6 +150,7 @@ impl Lang {
         match self {
             Lang::Ru => "ВИРТУАЛЬНАЯ КЛАВИАТУРА",
             Lang::En => "VIRTUAL KEYBOARD",
+            Lang::Zh => "虚拟键盘",
         }
     }
 
@@ -130,6 +158,7 @@ impl Lang {
         match self {
             Lang::Ru => "Клавиша:",
             Lang::En => "Key:",
+            Lang::Zh => "按键:",
         }
     }
 
@@ -137,6 +166,7 @@ impl Lang {
         match self {
             Lang::Ru => "Пробел",
             Lang::En => "Space",
+            Lang::Zh => "空格",
         }
     }
 
@@ -144,6 +174,7 @@ impl Lang {
         match self {
             Lang::Ru => "Подключение к MSI_ACPI…",
             Lang::En => "Connecting to MSI_ACPI…",
+            Lang::Zh => "正在连接 MSI_ACPI…",
         }
     }
 
@@ -151,6 +182,7 @@ impl Lang {
         match self {
             Lang::Ru => format!("● Подключено  ·  прошивка {firmware}  ·  сейчас: {level_text}"),
             Lang::En => format!("● Connected  ·  firmware {firmware}  ·  now: {level_text}"),
+            Lang::Zh => format!("● 已连接  ·  固件 {firmware}  ·  当前: {level_text}"),
         }
     }
 
@@ -165,10 +197,13 @@ impl Lang {
         match (self, e) {
             (Lang::Ru, EngineError::Connect(d)) => format!("Не удалось подключиться к MSI_ACPI: {d}"),
             (Lang::En, EngineError::Connect(d)) => format!("Failed to connect to MSI_ACPI: {d}"),
+            (Lang::Zh, EngineError::Connect(d)) => format!("无法连接到 MSI_ACPI：{d}"),
             (Lang::Ru, EngineError::ReadLevel(d)) => format!("Не удалось прочитать уровень подсветки: {d}"),
             (Lang::En, EngineError::ReadLevel(d)) => format!("Failed to read the backlight level: {d}"),
+            (Lang::Zh, EngineError::ReadLevel(d)) => format!("无法读取背光亮度：{d}"),
             (Lang::Ru, EngineError::Lost(d)) => format!("Потеряна связь с EC: {d}"),
             (Lang::En, EngineError::Lost(d)) => format!("Lost connection to the EC: {d}"),
+            (Lang::Zh, EngineError::Lost(d)) => format!("与 EC 的连接已断开：{d}"),
         }
     }
 
@@ -176,6 +211,7 @@ impl Lang {
         match self {
             Lang::Ru => "Модель не определена",
             Lang::En => "Model not detected",
+            Lang::Zh => "未检测到型号",
         }
     }
 
@@ -183,6 +219,7 @@ impl Lang {
         match self {
             Lang::Ru => "модель не из проверенных",
             Lang::En => "untested model",
+            Lang::Zh => "未验证型号",
         }
     }
 
@@ -190,6 +227,7 @@ impl Lang {
         match self {
             Lang::Ru => "Подсветка действует на всю клавиатуру целиком (одна зона).",
             Lang::En => "The backlight affects the whole keyboard as a single zone.",
+            Lang::Zh => "背光作用于整个键盘（单区）。",
         }
     }
 
@@ -207,6 +245,12 @@ impl Lang {
                 self.level(lv)
             ),
             (Lang::En, None) => "Closing the window restores the original brightness level.".to_string(),
+            (Lang::Zh, Some(lv)) => format!(
+                "关闭窗口时将恢复原始亮度级别（{} · {}）。",
+                lv & 3,
+                self.level(lv)
+            ),
+            (Lang::Zh, None) => "关闭窗口时将恢复原始亮度级别。".to_string(),
         }
     }
 }

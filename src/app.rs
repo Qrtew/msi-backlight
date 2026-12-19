@@ -47,19 +47,36 @@ fn setup_fonts(ctx: &egui::Context) {
     let mut fonts = egui::FontDefinitions::default();
     let segoe = std::fs::read(r"C:\Windows\Fonts\segoeui.ttf");
     let segoe_bold = std::fs::read(r"C:\Windows\Fonts\segoeuib.ttf");
+    let yahei = std::fs::read(r"C:\Windows\Fonts\msyh.ttc");
+    let yahei_bold = std::fs::read(r"C:\Windows\Fonts\msyhbd.ttc");
 
     if let Ok(data) = segoe {
         fonts.font_data.insert("segoe".to_owned(), egui::FontData::from_owned(data));
         fonts.families.entry(FontFamily::Proportional).or_default().insert(0, "segoe".to_owned());
     }
-    let fallback = fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
-    let bold_family = match segoe_bold {
+    let prop_fallback = fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
+
+    // Китайские иероглифы: Microsoft YaHei (обычный).
+    if let Ok(data) = yahei {
+        fonts.font_data.insert("msyh".to_owned(), egui::FontData::from_owned(data));
+        fonts.families.entry(FontFamily::Proportional).or_default().push("msyh".to_owned());
+    }
+
+    let mut bold_family = match segoe_bold {
         Ok(data) => {
             fonts.font_data.insert("segoe_bold".to_owned(), egui::FontData::from_owned(data));
             vec!["segoe_bold".to_owned()]
         }
-        Err(_) => fallback,
+        Err(_) => prop_fallback.into_iter().filter(|n| n != "msyh").collect(),
     };
+    // Китайские иероглифы: Microsoft YaHei Bold, затем обычный как запасной.
+    if let Ok(data) = yahei_bold {
+        fonts.font_data.insert("msyhbd".to_owned(), egui::FontData::from_owned(data));
+        bold_family.push("msyhbd".to_owned());
+    }
+    if fonts.font_data.contains_key("msyh") {
+        bold_family.push("msyh".to_owned());
+    }
     fonts.families.insert(FontFamily::Name("bold".into()), bold_family);
     ctx.set_fonts(fonts);
 }
@@ -175,6 +192,12 @@ impl App {
                 if draw_button(ui, Vec2::new(48.0, 26.0), "РУС", bold(11.5), self.lang == Lang::Ru, true) {
                     if self.lang != Lang::Ru {
                         self.lang = Lang::Ru;
+                        self.lang.save();
+                    }
+                }
+                if draw_button(ui, Vec2::new(48.0, 26.0), "中文", bold(11.5), self.lang == Lang::Zh, true) {
+                    if self.lang != Lang::Zh {
+                        self.lang = Lang::Zh;
                         self.lang.save();
                     }
                 }

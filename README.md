@@ -30,7 +30,7 @@ Tested on **MSI Katana GF76 11UC (board MS-17L2)**. The model, board and BIOS ve
 - **Speed**: slider `×0.4…×3.0` for animations.
 - **Virtual keyboard**: highlights pressed keys and shows the last pressed key. The global low-level hook `WH_KEYBOARD_LL` works even when the app window is not focused.
 - **Hardware auto-detection**: model, board and BIOS version come from the UEFI data (Windows registry); the EC firmware version comes from the controller itself. Nothing is hard-coded for a specific model.
-- **Two UI languages**: English by default, with a Russian switch in the top-right corner. The chosen language is remembered for the next launch (`%APPDATA%\MSI Backlight\lang.txt`).
+- **Three UI languages**: English by default, with Russian and Chinese switches in the top-right corner. The chosen language is remembered for the next launch (`%APPDATA%\MSI Backlight\lang.txt`).
 - **Safe exit**: closing the window restores the brightness level that was active before launch.
 - **Single instance**: a second launch does not open a competing window.
 - **Self-contained `.exe`**: no Python, .NET, Visual C++ Redistributable or other dependencies.
@@ -91,7 +91,7 @@ Dependencies: `eframe 0.29.1` (egui + glow, minimal features), `windows 0.62.2` 
 - `src\engine.rs`: brightness and effects engine (separate thread).
 - `src\hook.rs`: global low-level keyboard hook.
 - `src\app.rs`: UI built with egui/eframe.
-- `src\i18n.rs`: UI strings (English/Russian).
+- `src\i18n.rs`: UI strings (English/Russian/Chinese).
 - `src\keyboard.rs`: virtual keyboard layout.
 - `src\sysinfo.rs`: automatic detection of model, board and BIOS version.
 - `Cargo.toml`, `Cargo.lock`: project manifest and dependencies.
@@ -137,7 +137,7 @@ Windows · Rust · egui
 - **Скорость**: ползунок `×0.4…×3.0` для анимаций.
 - **Виртуальная клавиатура**: подсвечивает нажатые клавиши и показывает последнюю нажатую клавишу. Глобальный низкоуровневый хук `WH_KEYBOARD_LL` работает, даже когда окно программы не в фокусе.
 - **Автоопределение железа**: модель, плата и версия BIOS читаются из данных UEFI (реестр Windows), версия прошивки EC − с самого контроллера. Ничего не зашито под конкретную модель.
-- **Два языка интерфейса**: английский по умолчанию, переключатель на русский в правом верхнем углу. Выбранный язык запоминается для следующего запуска (`%APPDATA%\MSI Backlight\lang.txt`).
+- **Три языка интерфейса**: английский по умолчанию, переключатели на русский и китайский в правом верхнем углу. Выбранный язык запоминается для следующего запуска (`%APPDATA%\MSI Backlight\lang.txt`).
 - **Безопасный выход**: при закрытии окна возвращается тот уровень яркости, который был до запуска.
 - **Один экземпляр**: второй запуск не создаёт конкурирующее окно.
 - **Самодостаточный `.exe`**: не нужны Python, .NET, Visual C++ Redistributable и другие зависимости.
@@ -198,7 +198,7 @@ cargo build --release
 - `src\engine.rs`: движок яркости и эффектов (отдельный поток).
 - `src\hook.rs`: глобальный низкоуровневый хук клавиатуры.
 - `src\app.rs`: интерфейс на egui/eframe.
-- `src\i18n.rs`: тексты интерфейса (английский/русский).
+- `src\i18n.rs`: тексты интерфейса (английский/русский/китайский).
 - `src\keyboard.rs`: раскладка виртуальной клавиатуры.
 - `src\sysinfo.rs`: автоопределение модели, платы и версии BIOS.
 - `Cargo.toml`, `Cargo.lock`: описание проекта и зависимости.
