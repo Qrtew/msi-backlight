@@ -1,14 +1,14 @@
-//! MSI Backlight − управление подсветкой клавиатуры MSI Katana GF76 11UC (MS-17L2).
+//! MSI Backlight: keyboard backlight control for MSI Katana GF76 11UC (MS-17L2).
 //!
-//! Железо: однозонная красная подсветка, 4 уровня (0..3) через EC-регистр 0xD3 = 0x80 | уровень.
-//! Доступ к EC: WMI root\wmi, класс MSI_ACPI (Get_Data / Set_Data) − без сторонних драйверов.
-//! Нужны права администратора: программа сама запросит повышение через UAC.
+//! Hardware: single-zone red backlight, 4 levels (0..3) via EC register 0xD3 = 0x80 | level.
+//! EC access: WMI root\wmi, class MSI_ACPI (Get_Data / Set_Data), no third-party drivers.
+//! Administrator rights are required: the app requests elevation via UAC itself.
 //!
-//! Режимы командной строки (для диагностики):
-//!   --selftest        проверка записи/чтения всех 4 уровней (с возвратом исходного)
-//!   --status          показать текущий уровень из EC
-//!   --log <файл>      записать вывод диагностики в файл (полезно для GUI-сборки)
-//!   --smoke <сек>     автотест окна: открыть, подождать N секунд, записать результат и закрыть
+//! Command-line modes (for diagnostics):
+//!   --selftest        test writing/reading all 4 levels (restores the original one)
+//!   --status          show the current level from EC
+//!   --log <file>      write diagnostic output to a file (useful for GUI builds)
+//!   --smoke <sec>     window self-test: open, wait N seconds, write the result and close
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 #![allow(non_snake_case)]
@@ -48,7 +48,7 @@ fn message_box(text: &str, caption: &str, style: windows::Win32::UI::WindowsAndM
     }
 }
 
-/// Заключает аргумент в кавычки, если в нём есть пробелы или кавычки.
+/// Wraps the argument in quotes if it contains spaces or quotes.
 fn quote_arg(s: &str) -> String {
     if !s.is_empty() && !s.chars().any(|c| c.is_whitespace() || c == '"') {
         s.to_string()
@@ -74,7 +74,7 @@ fn quote_arg(s: &str) -> String {
     }
 }
 
-/// Перезапуск себя с правами администратора (UAC). true − запуск инициирован.
+/// Restarts itself with administrator rights (UAC). true means the launch was initiated.
 fn try_elevate() -> bool {
     let Ok(exe) = std::env::current_exe() else {
         return false;
@@ -112,7 +112,7 @@ fn emit(log_path: &Option<String>, text: &str) {
     }
 }
 
-/// Проверка записи/чтения всех 4 уровней яркости с возвратом исходного.
+/// Tests writing/reading all 4 brightness levels and restores the original one.
 fn run_selftest(log_path: &Option<String>) {
     unsafe {
         let _ = windows::Win32::System::Com::CoInitializeEx(
@@ -177,7 +177,7 @@ fn run_selftest(log_path: &Option<String>) {
     emit(log_path, &lines.join("\n"));
 }
 
-/// Текущее состояние EC (для диагностики).
+/// Current EC state (for diagnostics).
 fn run_status(log_path: &Option<String>) {
     let text = (|| -> Result<String, String> {
         unsafe {
@@ -223,8 +223,8 @@ fn main() {
         return;
     }
 
-    // Один экземпляр GUI (два одновременно перезаписывали бы уровень друг друга).
-    // Хэндл мьютекса живёт до конца main.
+    // Single GUI instance (two at once would overwrite each other's level).
+    // The mutex handle lives until the end of main.
     let _instance_mutex = unsafe { CreateMutexW(None, false, w!("Local\\MSI_Backlight_Katana_GF76")) };
     match &_instance_mutex {
         Ok(_) => {
@@ -250,7 +250,7 @@ fn main() {
         None
     };
 
-    // Модель, плата и версия BIOS определяются автоматически (реестр, данные UEFI).
+    // Model, board and BIOS version are detected automatically (registry, UEFI data).
     let info = sysinfo::MachineInfo::detect();
     let title = if info.product.is_empty() {
         "MSI Backlight".to_string()

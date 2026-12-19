@@ -1,4 +1,4 @@
-//! Тексты интерфейса на русском (RU), английском (EN) и китайском (ZH) языках.
+//! UI strings in Russian (RU), English (EN) and Chinese (ZH).
 
 use std::path::PathBuf;
 
@@ -12,8 +12,8 @@ pub enum Lang {
 }
 
 impl Lang {
-    /// Язык интерфейса по умолчанию: английский.
-    /// Последний выбранный язык хранится в `%APPDATA%\MSI Backlight\lang.txt`.
+    /// Default UI language: English.
+    /// The last selected language is stored in `%APPDATA%\MSI Backlight\lang.txt`.
     pub fn load() -> Self {
         let Some(path) = Self::config_path() else {
             return Lang::En;

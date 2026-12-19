@@ -1,4 +1,4 @@
-//! Интерфейс MSI Backlight на egui/eframe (тёмная тема, красный акцент).
+//! MSI Backlight interface built with egui/eframe (dark theme, red accent).
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -56,7 +56,7 @@ fn setup_fonts(ctx: &egui::Context) {
     }
     let prop_fallback = fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
 
-    // Китайские иероглифы: Microsoft YaHei (обычный).
+    // Chinese glyphs: Microsoft YaHei (regular).
     if let Ok(data) = yahei {
         fonts.font_data.insert("msyh".to_owned(), egui::FontData::from_owned(data));
         fonts.families.entry(FontFamily::Proportional).or_default().push("msyh".to_owned());
@@ -69,7 +69,7 @@ fn setup_fonts(ctx: &egui::Context) {
         }
         Err(_) => prop_fallback.into_iter().filter(|n| n != "msyh").collect(),
     };
-    // Китайские иероглифы: Microsoft YaHei Bold, затем обычный как запасной.
+    // Chinese glyphs: Microsoft YaHei Bold, then regular as a fallback.
     if let Ok(data) = yahei_bold {
         fonts.font_data.insert("msyhbd".to_owned(), egui::FontData::from_owned(data));
         bold_family.push("msyhbd".to_owned());
@@ -109,7 +109,7 @@ fn setup_style(ctx: &egui::Context) {
     ctx.set_style(style);
 }
 
-/// Кнопка с ручной отрисовкой: активная − красная, при наведении светлеет.
+/// Manually drawn button: active is red, gets lighter on hover.
 fn draw_button(ui: &mut egui::Ui, size: Vec2, label: &str, font: FontId, active: bool, enabled: bool) -> bool {
     let sense = if enabled { Sense::click() } else { Sense::hover() };
     let (rect, resp) = ui.allocate_exact_size(size, sense);
@@ -155,8 +155,8 @@ impl App {
         setup_fonts(&cc.egui_ctx);
         setup_style(&cc.egui_ctx);
 
-        // winit уже зарегистрировал raw input; снимаем регистрацию клавиатуры,
-        // иначе хук не получает клавиши, когда окно программы активно.
+        // winit has already registered raw input; remove the keyboard registration,
+        // otherwise the hook does not receive keys while the app window is active.
         hook::disable_keyboard_raw_input();
 
         let engine = EngineHandle::start();
@@ -178,7 +178,7 @@ impl App {
     }
 
     fn body(&mut self, ui: &mut egui::Ui, snap: &Snapshot, keys: &hook::KeySnapshot, now: Instant, latest_key: &Option<String>) {
-        // ---------- ЗАГОЛОВОК + ПЕРЕКЛЮЧАТЕЛЬ ЯЗЫКА ----------
+        // ---------- TITLE + LANGUAGE SWITCH ----------
         ui.horizontal(|ui| {
             ui.label(RichText::new("MSI Backlight").font(bold(26.0)).color(TEXT));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -206,7 +206,7 @@ impl App {
         let lang = self.lang;
         ui.add_space(2.0);
 
-        // ---------- МОДЕЛЬ (определяется автоматически) ----------
+        // ---------- MODEL (detected automatically) ----------
         let (subtitle, subtitle_color) = if self.info.detected() {
             let base = self.info.subtitle();
             if self.info.is_tested_model() {
@@ -227,12 +227,12 @@ impl App {
             .rounding(Rounding::same(10.0))
             .inner_margin(Margin::symmetric(14.0, 10.0))
             .show(ui, |ui| {
-                // ширину берём у внутренней области панели, иначе ряд кнопок
-                // получается шире панели и правый край окна обрезается
+                // take the width from the panel's inner area, otherwise the button row
+                // becomes wider than the panel and the right edge of the window is clipped
                 let full_w = ui.available_width();
                 let cell_w = (full_w - gap * 3.0) / 4.0;
 
-                // ---------- ЯРКОСТЬ ----------
+                // ---------- BRIGHTNESS ----------
                 ui.label(RichText::new(lang.brightness()).font(bold(12.0)).color(ACCENT_HI));
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
@@ -245,7 +245,7 @@ impl App {
                     }
                 });
 
-                // ---------- ЭФФЕКТЫ ----------
+                // ---------- EFFECTS ----------
                 ui.add_space(10.0);
                 ui.label(RichText::new(lang.effects()).font(bold(12.0)).color(ACCENT_HI));
                 ui.add_space(6.0);
@@ -268,7 +268,7 @@ impl App {
                 ui.add_space(6.0);
                 ui.label(RichText::new(lang.effect_hint(snap.effect)).font(font(12.0)).color(DIM));
 
-                // ---------- СКОРОСТЬ ----------
+                // ---------- SPEED ----------
                 ui.add_space(6.0);
                 let animated = snap.effect.is_animated();
                 ui.horizontal(|ui| {
@@ -291,7 +291,7 @@ impl App {
                 });
             });
 
-        // ---------- СТАТУС ----------
+        // ---------- STATUS ----------
         ui.add_space(10.0);
         let (status_text, status_color) = if let Some(err) = &snap.error {
             (format!("⚠ {}", lang.error(err)), ACCENT_HI)
@@ -304,7 +304,7 @@ impl App {
         ui.label(RichText::new(status_text).font(font(12.0)).color(status_color));
         ui.add_space(6.0);
 
-        // ---------- ВИРТУАЛЬНАЯ КЛАВИАТУРА ----------
+        // ---------- VIRTUAL KEYBOARD ----------
         let (head_rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 18.0), Sense::hover());
         ui.painter().text(
             head_rect.left_center(),
@@ -366,7 +366,7 @@ impl App {
             }
             y += kh + kgap;
         }
-        // «дышащая» полоса под клавиатурой − отражает текущую ступень яркости
+        // "breathing" bar under the keyboard: reflects the current brightness level
         let glow_t = match snap.current {
             Some(cur) => 0.15 + 0.75 * (cur.min(3) as f32 / 3.0),
             None => 0.0,
@@ -378,7 +378,7 @@ impl App {
         );
         p.rect_filled(glow, Rounding::same(1.5), glow_color);
 
-        // ---------- ПРИМЕЧАНИЯ ----------
+        // ---------- NOTES ----------
         ui.add_space(8.0);
         ui.label(RichText::new(lang.whole_keyboard_note()).font(font(11.0)).color(DIM));
         ui.add_space(4.0);
@@ -416,10 +416,10 @@ impl eframe::App for App {
         let keys = hook::snapshot();
         let now = Instant::now();
 
-        // синхронизируем локальное значение ползунка с движком
+        // sync the local slider value with the engine
         self.speed = snap.speed.clamp(0.4, 3.0);
 
-        // последняя нажатая клавиша для строки «Клавиша: ...»
+        // last pressed key for the "Key: ..." line
         let latest_key: Option<String> = keys
             .times
             .iter()
@@ -452,7 +452,7 @@ impl eframe::App for App {
             }
         }
 
-        // ~30 кадров/с: нужны для плавного затухания подсветки клавиш и статуса
+        // ~30 fps: needed for smooth fading of key highlights and status updates
         ctx.request_repaint_after(Duration::from_millis(33));
     }
 

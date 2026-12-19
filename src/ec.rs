@@ -1,10 +1,10 @@
-//! Доступ к EC ноутбука через WMI (root\wmi, класс MSI_ACPI) − без сторонних драйверов.
+//! Access to the laptop EC via WMI (root\wmi, class MSI_ACPI), no third-party drivers.
 //!
-//! Прошивка предоставляет высокоуровневый WMI-интерфейс `SWbemObject`:
-//!   Get_EC  -> Data.Bytes[2..] = строка версии прошивки EC
-//!   Get_Data(Data = Package_32 { Bytes[0] = адрес }) -> Data.Bytes[1] = значение
-//!   Set_Data(Data = Package_32 { Bytes[0] = адрес, Bytes[1] = значение })
-//! Для подсветки MS-17L2: адрес 0xD3, значение = 0x80 | уровень (0..3).
+//! The firmware provides a high-level WMI interface `SWbemObject`:
+//!   Get_EC  -> Data.Bytes[2..] = EC firmware version string
+//!   Get_Data(Data = Package_32 { Bytes[0] = address }) -> Data.Bytes[1] = value
+//!   Set_Data(Data = Package_32 { Bytes[0] = address, Bytes[1] = value })
+//! For MS-17L2 backlight: address 0xD3, value = 0x80 | level (0..3).
 
 use windows::core::{BSTR, Interface};
 use windows::Win32::System::Com::*;
@@ -22,7 +22,7 @@ fn bstr(s: &str) -> BSTR {
     BSTR::from(s)
 }
 
-/// Достаёт байты из VARIANT (массив байт или массив VARIANT с байтами) и освобождает его.
+/// Extracts bytes from a VARIANT (byte array or VARIANT array of bytes) and frees it.
 unsafe fn variant_to_bytes(var: &mut VARIANT) -> EcResult<Vec<u8>> {
     let vt = var.Anonymous.Anonymous.vt.0 as u32;
     let vt_ui1_array = VT_ARRAY.0 as u32 | VT_UI1.0 as u32;
@@ -70,7 +70,7 @@ unsafe fn variant_to_bytes(var: &mut VARIANT) -> EcResult<Vec<u8>> {
     Ok(out)
 }
 
-/// Создаёт VARIANT с массивом вариантов (VT_ARRAY|VT_VARIANT), каждый элемент − VT_UI1.
+/// Creates a VARIANT with an array of variants (VT_ARRAY|VT_VARIANT); each element is VT_UI1.
 unsafe fn bytes_to_variant_array(bytes: &[u8]) -> EcResult<VARIANT> {
     let bound = SAFEARRAYBOUND { cElements: bytes.len() as u32, lLbound: 0 };
     let psa = SafeArrayCreate(VT_VARIANT, 1, &bound);
@@ -95,7 +95,7 @@ unsafe fn bytes_to_variant_array(bytes: &[u8]) -> EcResult<VARIANT> {
     Ok(var)
 }
 
-/// VARIANT с VT_DISPATCH на SWbemObject.
+/// VARIANT with VT_DISPATCH pointing to SWbemObject.
 unsafe fn object_to_variant(obj: &ISWbemObject) -> EcResult<VARIANT> {
     let disp: IDispatch = obj.cast::<IDispatch>().map_err(|e| format!("ISWbemObject -> IDispatch: {e}"))?;
     let mut var: VARIANT = std::mem::zeroed();
@@ -104,7 +104,7 @@ unsafe fn object_to_variant(obj: &ISWbemObject) -> EcResult<VARIANT> {
     Ok(var)
 }
 
-/// Достаёт вложенный SWbemObject из VARIANT (VT_DISPATCH / VT_UNKNOWN) и освобождает VARIANT.
+/// Extracts the nested SWbemObject from a VARIANT (VT_DISPATCH / VT_UNKNOWN) and frees the VARIANT.
 unsafe fn extract_object(var: &mut VARIANT) -> EcResult<ISWbemObject> {
     let vt = var.Anonymous.Anonymous.vt.0 as u32;
     let res = {
@@ -149,7 +149,7 @@ unsafe fn prop_set_value(obj: &ISWbemObject, name: &str, var: &VARIANT) -> EcRes
         .map_err(|e| format!("запись {name}: {e}"))
 }
 
-/// Обёртка над MSI_ACPI. Создаётся и используется только в одном потоке (COM STA).
+/// Wrapper around MSI_ACPI. Created and used in a single thread only (COM STA).
 pub struct WmiEc {
     _locator: ISWbemLocator,
     _services: ISWbemServices,
@@ -161,7 +161,7 @@ pub struct WmiEc {
 impl WmiEc {
     pub fn connect() -> EcResult<Self> {
         unsafe {
-            // S_OK / S_FALSE / RPC_E_CHANGED_MODE − всё нормально, COM уже может быть инициализирован
+            // S_OK / S_FALSE / RPC_E_CHANGED_MODE are all fine: COM may already be initialized
             let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
 
             let locator: ISWbemLocator =
@@ -190,7 +190,7 @@ impl WmiEc {
                 .Get(&bstr("Package_32"), 0, None)
                 .map_err(|e| format!("Get Package_32: {e}"))?;
 
-            // версия прошивки EC через Get_EC
+            // EC firmware version via Get_EC
             let out = inst
                 .ExecMethod_(&bstr("Get_EC"), None::<&IDispatch>, 0, None)
                 .map_err(|e| format!("Get_EC: {e}"))?;
@@ -209,7 +209,7 @@ impl WmiEc {
         }
     }
 
-    /// Пакет данных 32 байта: Get_Data / Set_Data (Data = Package_32).
+    /// 32-byte data package: Get_Data / Set_Data (Data = Package_32).
     unsafe fn call_data(&self, method: &str, data: Vec<u8>) -> EcResult<Option<Vec<u8>>> {
         let is_set = method == "Set_Data";
         let pkg = self.pkg_cls.SpawnInstance_(0).map_err(|e| format!("Package_32.SpawnInstance_: {e}"))?;
@@ -264,12 +264,12 @@ impl WmiEc {
         }
     }
 
-    /// Текущий уровень подсветки 0..3 (младшие 2 бита регистра 0xD3).
+    /// Current backlight level 0..3 (low 2 bits of register 0xD3).
     pub fn get_level(&self) -> EcResult<u8> {
         Ok(self.read_byte(EC_KBD)? & 0x03)
     }
 
-    /// Установить уровень 0..3: в регистр пишется 0x80 | уровень.
+    /// Sets level 0..3: writes 0x80 | level to the register.
     pub fn set_level(&self, level: u8) -> EcResult<()> {
         self.write_byte(EC_KBD, EC_BASE | (level & 0x03))
     }

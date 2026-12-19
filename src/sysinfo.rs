@@ -1,9 +1,9 @@
-//! Автоопределение модели ноутбука и версии BIOS по данным прошивки (реестр Windows).
+//! Automatic detection of the laptop model and BIOS version from firmware data (Windows registry).
 //!
-//! Ключ `HKLM\HARDWARE\DESCRIPTION\System\BIOS` заполняет сама BIOS/UEFI:
-//!   SystemManufacturer / SystemProductName − производитель и модель;
-//!   BaseBoardManufacturer / BaseBoardProduct − плата (например, MS-17L2);
-//!   BIOSVersion − версия BIOS.
+//! The `HKLM\HARDWARE\DESCRIPTION\System\BIOS` key is filled by the BIOS/UEFI itself:
+//!   SystemManufacturer / SystemProductName: manufacturer and model;
+//!   BaseBoardManufacturer / BaseBoardProduct: board (e.g. MS-17L2);
+//!   BIOSVersion: BIOS version.
 
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::ERROR_SUCCESS;
@@ -77,24 +77,24 @@ impl MachineInfo {
         }
     }
 
-    /// Удалось ли что-то определить.
+    /// Whether anything could be detected.
     pub fn detected(&self) -> bool {
         !self.product.is_empty() || !self.board.is_empty()
     }
 
-    /// Короткое имя производителя: «Micro-Star International Co., Ltd.» → «MSI».
+    /// Short manufacturer name: "Micro-Star International Co., Ltd." -> "MSI".
     pub fn brand(&self) -> String {
         Self::msi_name(&self.manufacturer)
             .map(|s| s.to_string())
             .unwrap_or_else(|| self.manufacturer.clone())
     }
 
-    /// Проверенная на этой программе модель − Katana GF76 11UC (плата MS-17L2).
+    /// Model verified with this program: Katana GF76 11UC (board MS-17L2).
     pub fn is_tested_model(&self) -> bool {
         self.board.eq_ignore_ascii_case("MS-17L2")
     }
 
-    /// Строка под заголовком: производитель, модель, плата, BIOS и регистр EC.
+    /// Line under the title: manufacturer, model, board, BIOS and EC register.
     pub fn subtitle(&self) -> String {
         let mut parts: Vec<String> = Vec::new();
         let brand = self.brand();

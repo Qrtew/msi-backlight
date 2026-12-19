@@ -1,6 +1,6 @@
-//! Глобальный низкоуровневый хук клавиатуры (WH_KEYBOARD_LL).
-//! Ловит нажатия в любом приложении, пока работает MSI Backlight:
-//! нужен для режима «Реакция на клавиши» и подсветки виртуальной клавиатуры.
+//! Global low-level keyboard hook (WH_KEYBOARD_LL).
+//! Captures key presses in any application while MSI Backlight is running:
+//! needed for "Key reaction" mode and virtual keyboard highlighting.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -31,7 +31,7 @@ fn tracker() -> &'static Mutex<Tracker> {
     TRACKER.get_or_init(|| Mutex::new(Tracker::default()))
 }
 
-/// Снимок состояния для UI: когда какие клавиши нажимались.
+/// State snapshot for the UI: when which keys were pressed.
 pub struct KeySnapshot {
     pub times: HashMap<u32, Instant>,
     pub press_count: u64,
@@ -44,20 +44,20 @@ pub fn snapshot() -> KeySnapshot {
     }
 }
 
-/// Сколько времени прошло с последнего нажатия клавиши (None − ещё не было).
+/// Time elapsed since the last key press (None if there has not been one yet).
 pub fn last_press_elapsed() -> Option<Duration> {
     tracker().lock().ok().and_then(|t| t.last_press).map(|t| t.elapsed())
 }
 
-/// Отменяет регистрацию raw input для клавиатуры, которую делает winit
-/// (eframe/egui) при создании окна.
+/// Unregisters keyboard raw input that winit
+/// (eframe/egui) registers when creating the window.
 ///
-/// Windows перестаёт вызывать низкоуровневый хук WH_KEYBOARD_LL для ввода,
-/// пока на переднем плане окно процесса, зарегистрировавшего raw input
-/// клавиатуры (проверено: без отмены хук не видит клавиши, когда окно
-/// приложения активно; в других процессах и в фоне − видит).
-/// egui не использует DeviceEvent::Key (только DeviceEvent мыши), а обычные
-/// WM_KEYDOWN приходят как раньше − на работу интерфейса отмена не влияет.
+/// Windows stops calling the low-level hook WH_KEYBOARD_LL for input
+/// while the foreground window belongs to the process that registered raw input
+/// for the keyboard (verified: without this the hook does not see keys when the
+/// app window is active; in other processes and in the background it does).
+/// egui does not use DeviceEvent::Key (only mouse DeviceEvent), and regular
+/// WM_KEYDOWN messages arrive as before, so unregistering does not affect the UI.
 pub fn disable_keyboard_raw_input() {
     use windows::Win32::Foundation::HWND;
     use windows::Win32::UI::Input::{RegisterRawInputDevices, RAWINPUTDEVICE, RIDEV_REMOVE};
@@ -89,7 +89,7 @@ unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARA
                 if is_down {
                     if t.down.insert(vk) {
                         let now = Instant::now();
-                        // подчищаем старые записи, чтобы карта не росла бесконечно
+                        // prune old entries so the map does not grow forever
                         if t.times.len() > 64 {
                             t.times.retain(|_, ts| now.duration_since(*ts) < Duration::from_secs(2));
                         }
@@ -106,12 +106,12 @@ unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARA
     CallNextHookEx(None, code, wparam, lparam)
 }
 
-/// Устанавливает глобальный хук в отдельном потоке с циклом сообщений.
-/// Возвращает true, если хук успешно установлен.
+/// Installs the global hook in a separate thread with a message loop.
+/// Returns true if the hook was installed successfully.
 ///
-/// Вызывается из main до eframe::run_native. После создания окна App::new
-/// снимает регистрацию raw input клавиатуры (см. disable_keyboard_raw_input):
-/// без этого Windows не вызывает WH_KEYBOARD_LL, пока окно программы активно.
+/// Called from main before eframe::run_native. After the window is created, App::new
+/// unregisters keyboard raw input (see disable_keyboard_raw_input):
+/// without this Windows does not call WH_KEYBOARD_LL while the app window is active.
 pub fn install() -> bool {
     let (tx, rx) = mpsc::channel::<bool>();
     thread::Builder::new()
@@ -123,7 +123,7 @@ pub fn install() -> bool {
                     HOOK_OK.store(true, Ordering::SeqCst);
                     let _ = tx.send(true);
                     let mut msg = MSG::default();
-                    // низкоуровневый хук вызывает колбэк через очередь сообщений этого потока
+                    // the low-level hook calls the callback through this thread's message queue
                     loop {
                         let r = GetMessageW(&mut msg, None, 0, 0);
                         if r.0 <= 0 {

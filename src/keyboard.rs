@@ -1,4 +1,4 @@
-//! Раскладка виртуальной клавиатуры: подпись, виртуальный код клавиши (VK), ширина в юнитах.
+//! Virtual keyboard layout: label, virtual key code (VK), width in units.
 
 use std::collections::HashMap;
 
@@ -13,7 +13,7 @@ const fn k(label: &'static str, vk: u32, units: f32) -> Key {
     Key { label, vk, units }
 }
 
-/// 6 рядов, в каждом ровно 15 юнитов ширины.
+/// 6 rows, each exactly 15 units wide.
 pub fn layout() -> Vec<Vec<Key>> {
     let row0 = vec![
         k("Esc", 0x1B, 1.0),
@@ -58,7 +58,7 @@ pub fn layout() -> Vec<Vec<Key>> {
     vec![row0, row1, row2, row3, row4, row5]
 }
 
-/// Имена клавиш для строки «Клавиша: ...» (пробел подставляется из i18n).
+/// Key names for the "Key: ..." line (Space is provided by i18n).
 pub fn names(rows: &[Vec<Key>]) -> HashMap<u32, &'static str> {
     let mut m = HashMap::new();
     for row in rows {

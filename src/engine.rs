@@ -1,6 +1,6 @@
-//! Движок подсветки: отдельный поток, который общается с EC и проигрывает эффекты.
-//! UI передаёт команды через канал; при закрытии окна канал закрывается, поток
-//! возвращает исходный уровень яркости и завершается.
+//! Backlight engine: a separate thread that talks to the EC and plays effects.
+//! The UI sends commands through a channel; when the window closes the channel closes, the thread
+//! restores the original brightness level and exits.
 
 use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 use std::sync::{Arc, Mutex};
@@ -32,13 +32,13 @@ pub const EFFECTS: [Effect; 7] = [
 ];
 
 impl Effect {
-    /// Использует ли эффект ползунок скорости.
+    /// Whether the effect uses the speed slider.
     pub fn is_animated(self) -> bool {
         matches!(self, Effect::Breath | Effect::Pulse | Effect::Strobe | Effect::Candle | Effect::Ramp)
     }
 }
 
-/// Ошибка движка (текст в UI переводится на выбранный язык).
+/// Engine error (the UI text is translated into the selected language).
 #[derive(Clone, Debug)]
 pub enum EngineError {
     Connect(String),
@@ -138,7 +138,7 @@ impl EngineHandle {
         lock(&self.shared).snapshot()
     }
 
-    /// Останавливает движок и дожидается, пока он вернёт исходную яркость.
+    /// Stops the engine and waits for it to restore the original brightness.
     pub fn shutdown(&mut self) {
         self.tx.take();
         if let Some(j) = self.join.take() {
@@ -153,7 +153,7 @@ impl Drop for EngineHandle {
     }
 }
 
-/// Ключевые кадры анимаций: (последовательность уровней, длительность шага в секундах).
+/// Animation keyframes: (sequence of levels, step duration in seconds).
 fn keyframes(effect: Effect) -> Option<(&'static [u8], f64)> {
     match effect {
         Effect::Breath => Some((&[0, 1, 2, 3, 3, 2, 1], 0.30)),
@@ -200,7 +200,7 @@ fn engine_thread(rx: Receiver<Command>, shared: Arc<Mutex<SharedState>>) {
     let mut next_connect = Instant::now();
 
     loop {
-        // ---- команды из UI ----
+        // ---- commands from the UI ----
         let mut state_changed = false;
         let mut disconnected = false;
         loop {
@@ -239,7 +239,7 @@ fn engine_thread(rx: Receiver<Command>, shared: Arc<Mutex<SharedState>>) {
             s.speed = speed;
         }
 
-        // ---- подключение / переподключение ----
+        // ---- connect / reconnect ----
         if ctrl.is_none() && Instant::now() >= next_connect {
             match WmiEc::connect() {
                 Ok(c) => match c.get_level() {
@@ -278,7 +278,7 @@ fn engine_thread(rx: Receiver<Command>, shared: Arc<Mutex<SharedState>>) {
             }
         }
 
-        // ---- расчёт целевого уровня ----
+        // ---- compute the target level ----
         let now = Instant::now();
         let dt = now.saturating_duration_since(last_t).as_secs_f64().min(0.25);
         last_t = now;
@@ -313,13 +313,13 @@ fn engine_thread(rx: Receiver<Command>, shared: Arc<Mutex<SharedState>>) {
             }
         };
 
-        // ---- запись в EC при изменении ----
+        // ---- write to EC when changed ----
         if last_written != Some(target) && ctrl.is_some() {
             let attempt = ctrl.as_ref().unwrap().set_level(target);
             let outcome: Result<(), String> = if attempt.is_ok() {
                 Ok(())
             } else {
-                // Потеряли связь − переподключаемся и пробуем ещё раз.
+                // Lost connection: reconnect and try again.
                 match WmiEc::connect() {
                     Ok(c2) => match c2.set_level(target) {
                         Ok(()) => {
@@ -352,7 +352,7 @@ fn engine_thread(rx: Receiver<Command>, shared: Arc<Mutex<SharedState>>) {
         thread::sleep(Duration::from_millis(8));
     }
 
-    // ---- возвращаем яркость, которая была до запуска ----
+    // ---- restore the brightness level that was active before launch ----
     if let (Some(c), Some(o)) = (&ctrl, orig) {
         let _ = c.set_level(o);
     }
